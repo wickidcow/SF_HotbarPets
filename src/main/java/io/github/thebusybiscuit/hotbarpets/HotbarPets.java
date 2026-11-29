@@ -34,6 +34,7 @@ public class HotbarPets extends JavaPlugin implements Listener, SlimefunAddon {
 
     @Override
     public void onEnable() {
+        getLogger().info("✦ 🐾 Loading HotbarPets... ✦ | Original HotbarPets by TheBusyBiscuit | Maintained by wickidcow");
         saveDefaultConfig();
         new Metrics(this, 4859);
 
