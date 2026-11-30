@@ -36,7 +36,7 @@ All three can be disabled independently in `config.yml`. The classic producer-pe
 
 Current official release: [HotbarPets v1.0.5](https://github.com/wickidcow/SF_HotbarPets/releases/tag/v1.0.5), distributed as `SF_HotbarPets1.0.5.jar`. The immutable Slimefun Legacy 4.1.78 addon bundle still contains the earlier HotbarPets 1.0.4 JAR.
 
-**Upcoming 1.0.6 (unreleased):** The default optional ability permission prefix becomes `slimefun.hotbarpet.`, while custom prefixes and all pet gameplay remain unchanged. This candidate builds as `SF_HotbarPets1.0.6.jar` and does **not** republish any previous release. Master-only release publication requires an explicit `workflow_dispatch` with `publish=true` and exact version confirmation after CI.
+**Upcoming 1.0.7 (release candidate):** Includes the maintained decorative startup notice. The default optional ability permission prefix remains `slimefun.hotbarpet.`, while custom prefixes and all pet gameplay remain unchanged. This candidate builds as `SF_HotbarPets1.0.7.jar` and does **not** republish any previous release. Master-only release publication requires an explicit `workflow_dispatch` with `publish=true` and exact version confirmation after CI.
 
 Built with **Java 25** targeting **Java 21 bytecode**. Slimefun Legacy is the primary target, with the shared Slimefun addon API retained for Slimefun United, SlimefunGuguProject/Slimefun4 and original Slimefun4-compatible implementations. Paper is primary; Purpur, Folia and Leaf are compatibility targets.
 
