@@ -117,7 +117,9 @@ jobs:
   publish:
     name: Publish validated immutable HotbarPets release
     needs: [build, native-paper-addon-smoke]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish == true
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish == true) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/master' && contains(github.event.head_commit.message, '[release-hotbarpets-1.0.7]'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -140,8 +142,14 @@ jobs:
           CONFIRM_VERSION: ${{ inputs.confirm_version }}
         run: |
           set -euo pipefail
-          # Future releases require an explicit master workflow dispatch.
-          test "$GITHUB_EVENT_NAME" = 'workflow_dispatch'
+          # Explicit version-specific marker or original manual confirmation only.
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$ARTIFACT_VERSION" = '1.0.7'
+            git log -1 --format=%B | grep -Fq '[release-hotbarpets-1.0.7]'
+            CONFIRM_VERSION="$ARTIFACT_VERSION"
+          else
+            test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          fi
           test "$GITHUB_REF" = 'refs/heads/master'
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           CURRENT_MASTER="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)"
@@ -182,7 +190,20 @@ jobs:
           test -n "$TAG"
           JAR="dist/$OUTPUT_NAME"
           test -s "$JAR"
-          gh release create "$TAG" "$JAR" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "HotbarPets $ARTIFACT_VERSION" --notes 'HotbarPets 1.0.7 includes the maintained decorative startup notice and retains the default optional ability permission prefix slimefun.hotbarpet.*, preserving explicit custom prefixes including albion.hotbarpet.*. Default permission gating remains disabled. Existing server configs and LuckPerms nodes are not migrated automatically. All pet IDs/food and Java behavior remain unchanged; prior releases are immutable.'
+          unzip -tqq "$JAR"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')" = "$GITHUB_SHA"
+          for endpoint in "releases/tags/$TAG" "git/ref/tags/$TAG"; do
+            if gh api "repos/$GITHUB_REPOSITORY/$endpoint" >/dev/null 2>"$RUNNER_TEMP/release-absence.err"; then
+              echo "Refusing to reuse existing tag or release" >&2
+              exit 1
+            elif ! grep -Fq 'HTTP 404' "$RUNNER_TEMP/release-absence.err"; then
+              cat "$RUNNER_TEMP/release-absence.err" >&2
+              exit 1
+            fi
+          done
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA" >/dev/null
+          gh release create "$TAG" "$JAR" --verify-tag --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "HotbarPets $ARTIFACT_VERSION" --notes 'HotbarPets 1.0.7 includes the maintained decorative startup notice and retains the default optional ability permission prefix slimefun.hotbarpet.*, preserving explicit custom prefixes including albion.hotbarpet.*. Default permission gating remains disabled. Existing server configs and LuckPerms nodes are not migrated automatically. All pet IDs/food and Java behavior remain unchanged; prior releases are immutable.'
 
       - name: Verify exact published bytes, metadata and source after upload
         env:
@@ -221,7 +242,9 @@ jobs:
   # fixed-source native addon harness. Never rebuild the full core here.
   native-paper-addon-smoke:
     name: Two-boot stable Paper ${{ matrix.minecraft_version }} / Slimefun 4.1.78
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish == true)
+    if: >-
+      github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish == true) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/master' && contains(github.event.head_commit.message, '[release-hotbarpets-1.0.7]'))
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
